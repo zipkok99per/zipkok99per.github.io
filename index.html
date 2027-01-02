@@ -50,6 +50,13 @@ header p{
   font-weight:700;
   word-break:keep-all;
 }
+
+#cats{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+#cats button{flex:1 0 auto;min-height:3rem;padding:.5rem 1rem;font:inherit;font-size:1.1rem;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:2rem}
+#cats button[aria-pressed="true"]{background:var(--brand);color:var(--on);border-color:var(--brand)}
+a img{flex:none;width:5.5rem;height:5.5rem;object-fit:cover;border-radius:.8rem;background:var(--soft)}
+a span{font-size:1.15rem;font-weight:700;word-break:keep-all;line-height:1.4}
+a span b{display:inline-block;width:auto;height:auto;padding:.1rem .6rem;margin-bottom:.3rem;border-radius:.5rem;font-size:1.05rem}
   
 </style>
 </head>
@@ -60,56 +67,66 @@ header p{
 <p>영상 속 살림·정리·청소템, 번호로 찾아보세요.</p>
 </header>
 <input id="q" type="search" placeholder="번호나 상품명 검색" aria-label="번호나 상품명 검색">
+<div id="cats" role="group" aria-label="상품 분류"></div>
 <ul id="list"></ul>
 <button id="more" type="button" hidden>상품 더 보기</button>
 <p id="none" hidden>찾는 상품이 없어요. 번호를 다시 확인해 주세요.</p>
 <small>이 페이지의 링크를 통해 구매하면 운영자가 일정액의 수수료를 받을 수 있습니다.</small>
 </main>
 <script>
-// 여기만 고치면 됩니다. 새 상품은 맨 아래에 "상품 제목 | 링크" 한 줄을 추가하세요.
-// 번호는 위에서부터 자동으로 붙으니, 중간 줄은 지우거나 순서를 바꾸지 마세요.
-
+// 형식: 번호 | 상품명 | 링크 | 분류
+// 분류가 두 개 이상이면 쉼표로 구분. 사진은 "번호.png"가 자동으로 붙어요.
 const data = `
-[1번 현관정리 편리한 자석수납] | https://naver.me/F93xImje
-[2번 기름 때 한번에 지우는 혁명티슈] | http://naver.me/5imDptAp
-[3번 주방 도마거치대] | https://naver.me/F6QrbZIA
-[4번 화장실 스퀴지 빗자루] | https://naver.me/G9UMmhzK
-[5번 부엌 하부장 프라이팬 정리] | https://naver.me/GYDI3xY9
-[6번 부엌 주방도구 정리 걸이] | https://naver.me/GLhLstRX
-[7번 냉장고 양념통 회전트레이] | https://naver.me/5l2hSJEG
-[8번 주방 수세미 거치대] | https://naver.me/5rewXLsD
-[9번 싱크대 물때 잡는 펠리컨 걸이] | https://naver.me/5xgRFa5z
-[10번 부엌 양념통 정리] | https://naver.me/5T0PVu72
-[11번 상비약 투명 정리함] | https://naver.me/xPYfFCpO
-[12번 가방 수납함 걸이형] |  https://naver.me/G6RjrFpV
-[13번 과일 채소 설거지 스테인리스 통] | https://naver.me/xXnKpRlm
-[14번 3단 컵 나무 선반] | https://naver.me/GNJxrl7j
-[15번 ] | 
-
+1 | 현관정리 편리한 자석수납 | https://naver.me/F93xImje | 정리
+2 | 기름 때 한번에 지우는 혁명티슈 | http://naver.me/5imDptAp | 주방,청소
+3 | 주방 도마거치대 | https://naver.me/F6QrbZIA | 주방,정리
+4 | 화장실 스퀴지 빗자루 | https://naver.me/G9UMmhzK | 화장실,청소
+5 | 부엌 하부장 프라이팬 정리 | https://naver.me/GYDI3xY9 | 주방,정리
+6 | 부엌 주방도구 정리 걸이 | https://naver.me/GLhLstRX | 주방,정리
+7 | 냉장고 양념통 회전트레이 | https://naver.me/5l2hSJEG | 주방,정리
+8 | 주방 수세미 거치대 | https://naver.me/5rewXLsD | 주방,정리
+9 | 싱크대 물때 잡는 펠리컨 걸이 | https://naver.me/5xgRFa5z | 주방,청소
+10 | 부엌 양념통 정리 | https://naver.me/5T0PVu72 | 주방,정리
+11 | 상비약 투명 정리함 | https://naver.me/xPYfFCpO | 정리
+12 | 가방 수납함 걸이형 | https://naver.me/G6RjrFpV | 정리
+13 | 과일 채소 설거지 스테인리스 통 | https://naver.me/xXnKpRlm | 주방
+14 | 3단 컵 나무 선반 | https://naver.me/GNJxrl7j | 주방,정리
 `;
-const products = data.trim().split("\n").map((line, i) => {
-  const cut = line.lastIndexOf("|");
-  return { no: i + 1, title: line.slice(0, cut).trim(), url: line.slice(cut + 1).trim() };
-}).reverse();
-let limit = 50;
+const products = data.trim().split("\n").map(line => {
+  const [no, title, url, cats = ""] = line.split("|").map(x => x.trim());
+  return { no: Number(no), title, url, cats: cats.split(",").map(c => c.trim()).filter(Boolean) };
+}).filter(p => p.title && p.url).sort((a, b) => b.no - a.no);
+let limit = 50, cat = "전체";
 const list = document.getElementById("list"), q = document.getElementById("q"), none = document.getElementById("none");
+const more = document.getElementById("more"), catBox = document.getElementById("cats");
+const names = [...new Set(["전체", "주방", "화장실", "청소", "정리", ...products.flatMap(p => p.cats)])];
+names.forEach(name => {
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.textContent = name;
+  btn.addEventListener("click", () => { cat = name; q.value = ""; limit = 50; draw(); });
+  catBox.append(btn);
+});
 function draw(){
-  const k = q.value.trim().toLowerCase();
+  const k = q.value.trim().toLowerCase().replace(/번$/, "");
+  [...catBox.children].forEach(btn => btn.setAttribute("aria-pressed", btn.textContent === cat));
   list.textContent = "";
-  const found = products.filter(p => !k || String(p.no) === k || p.title.toLowerCase().includes(k));
+  const found = products.filter(p => (cat === "전체" || p.cats.includes(cat)) &&
+    (!k || String(p.no) === k || p.title.toLowerCase().includes(k)));
   more.hidden = found.length <= limit;
   found.slice(0, limit).forEach(p => {
     const li = document.createElement("li"), a = document.createElement("a");
-    const b = document.createElement("b"), s = document.createElement("span");
+    const img = document.createElement("img"), s = document.createElement("span"), b = document.createElement("b");
     a.href = p.url; a.target = "_blank"; a.rel = "noopener sponsored";
-    b.textContent = p.no; s.textContent = p.title;
-    a.append(b, s); li.append(a); list.append(li);
+    img.src = p.no + ".png"; img.alt = ""; img.loading = "lazy";
+    img.onerror = () => img.remove();
+    b.textContent = p.no + "번";
+    s.append(b, document.createElement("br"), p.title);
+    a.append(img, s); li.append(a); list.append(li);
   });
-  none.hidden = list.children.length > 0;
+  none.hidden = found.length > 0;
 }
-const more = document.getElementById("more");
 more.addEventListener("click", () => { limit += 50; draw(); });
-q.addEventListener("input", () => { limit = 50; draw(); });
+q.addEventListener("input", () => { cat = "전체"; limit = 50; draw(); });
 draw();
 </script>
 </body>
