@@ -117,7 +117,7 @@ function draw(){
     const li = document.createElement("li"), a = document.createElement("a");
     const img = document.createElement("img"), s = document.createElement("span"), b = document.createElement("b");
     a.href = p.url; a.target = "_blank"; a.rel = "noopener sponsored";
-    img.src = p.no + ".png"; img.alt = ""; img.loading = "lazy";
+    img.src = "product_image/" + p.no + ".png"; img.alt = ""; img.loading = "lazy";
     img.onerror = () => img.remove();
     b.textContent = p.no + "번";
     s.append(b, document.createElement("br"), p.title);
